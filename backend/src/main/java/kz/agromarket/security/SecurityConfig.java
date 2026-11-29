@@ -60,7 +60,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(PUBLIC).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/products/**", "/api/catalog/**",
-                                "/api/files/products/**", "/api/farmers/**").permitAll()
+                                "/api/files/products/**", "/api/farmers/**", "/api/weather").permitAll()
                         .requestMatchers("/api/moderation/**").hasRole("MODERATOR")
                         .requestMatchers(HttpMethod.POST, "/api/products/**").hasRole("FARMER")
                         .requestMatchers(HttpMethod.PUT, "/api/products/**").hasRole("FARMER")

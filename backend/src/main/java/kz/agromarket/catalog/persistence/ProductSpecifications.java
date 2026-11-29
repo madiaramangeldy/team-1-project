@@ -8,7 +8,10 @@ import kz.agromarket.auth.VerificationStatus;
 import org.springframework.data.jpa.domain.Specification;
 
 /**
- * US-04: каталог сүзгісі.
+ * SPECIFICATION паттерні (US-04): каталог сүзгісі.
+ *
+ * Әр сүзгі — бөлек шарт (Predicate); берілгендері ғана AND арқылы бір SQL сұрауына жиналады.
+ * Неге: 5 сүзгінің әр комбинациясына репозиторий әдісін жазсақ — 2^5 = 32 әдіс болар еді.
  *
  * Әр сүзгі тек мәні берілсе ғана WHERE-ге қосылады. Мысалы, тек category берілсе:
  *   WHERE farmer.verification_status = 'APPROVED' AND category.name = 'Көкөніс'

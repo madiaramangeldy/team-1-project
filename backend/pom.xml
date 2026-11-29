@@ -24,6 +24,9 @@
         <springdoc.version>2.6.0</springdoc.version>
         <jjwt.version>0.12.6</jjwt.version>
         <minio.version>8.6.0</minio.version>
+        <!-- 1.21.4: Docker Engine 29-бен үйлесімді (ескі нұсқалар «client version too old» қатесін береді) -->
+        <testcontainers.version>1.21.4</testcontainers.version>
+        <jacoco.version>0.8.12</jacoco.version>
     </properties>
 
     <dependencies>
@@ -99,6 +102,13 @@
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
+
+        <!-- Integration тесттер: Docker-де нақты PostgreSQL 16 көтеріледі -->
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
@@ -131,6 +141,37 @@
                         <phase>validate</phase>
                         <goals>
                             <goal>check</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <!-- Код жабу (coverage) есебі: mvn verify → target/site/jacoco/index.html -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>${jacoco.version}</version>
+                <configuration>
+                    <!-- Тек сервис және домен қабаты есептеледі: конфигурация, Entity/Repository, демо есепке кірмейді -->
+                    <excludes>
+                        <exclude>kz/agromarket/AgroMarketApplication*</exclude>
+                        <exclude>kz/agromarket/Demo*</exclude>
+                        <exclude>kz/agromarket/AgroMarketApp.class</exclude>
+                        <exclude>kz/agromarket/config/**</exclude>
+                        <exclude>kz/agromarket/**/persistence/**</exclude>
+                    </excludes>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>prepare-agent</id>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>report</goal>
                         </goals>
                     </execution>
                 </executions>

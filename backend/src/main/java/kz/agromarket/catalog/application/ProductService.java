@@ -77,9 +77,16 @@ public class ProductService {
         FarmerProfileEntity farmer = verifiedFarmer(userId);
         RegionEntity region = request.regionId() == null ? farmer.getRegion() : region(request.regionId());
 
-        ProductEntity product = new ProductEntity(farmer, category(request.categoryId()), region,
-                request.name(), request.pricePerKg(), request.stockKg(), request.organic());
-        applyDiscounts(product, request);
+        // BUILDER: міндетті және қосымша өрістер атымен, тексеру build() ішінде
+        ProductEntity product = ProductEntity.builder(farmer, request.name())
+                .category(category(request.categoryId()))
+                .region(region)
+                .price(request.pricePerKg())
+                .stock(request.stockKg())
+                .organic(request.organic())
+                .wholesaleDiscount(request.wholesaleDiscountPercent())
+                .seasonalDiscount(request.seasonalDiscountPercent(), request.seasonalFrom(), request.seasonalTo())
+                .build();
         return ProductResponse.of(products.save(product));
     }
 

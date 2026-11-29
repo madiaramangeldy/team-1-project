@@ -60,5 +60,9 @@ agromarket:
     access-key: ${MINIO_ACCESS_KEY:agromarket}
     secret-key: ${MINIO_SECRET_KEY:agromarket123}
     bucket: ${MINIO_BUCKET:agromarket}
+  weather:
+    # Сыртқы API: Open-Meteo (тегін, кілтсіз). Жауап бермесе — 3 секундтан кейін тоқтатамыз
+    base-url: ${WEATHER_API_URL:https://api.open-meteo.com}
+    timeout-ms: 3000
   # Бос дерекқорда демо пайдаланушылар мен өнімдерді жасау (DataSeeder)
   seed-demo-data: ${SEED_DEMO_DATA:true}
