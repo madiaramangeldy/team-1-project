@@ -3,7 +3,6 @@ package kz.agromarket.pricing;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
-import kz.agromarket.catalog.Product;
 import kz.agromarket.common.DomainException;
 
 /**
@@ -18,24 +17,33 @@ public class PricingService {
         promoCodes.put(promo.code().toUpperCase(), promo);
     }
 
-    public PriceQuote quote(Product product, double quantityKg, String promoCode, LocalDate today) {
+    /** Промокод мәтін түрінде келеді — жадтағы промокодтар тізімінен тексеріледі */
+    public PriceQuote quote(PricedProduct product, double quantityKg, String promoCode, LocalDate today) {
+        return calculate(product, quantityKg, promoCode == null ? null : validatePromo(promoCode, today), today);
+    }
+
+    /**
+     * Декораторлар тізбегін құрастыру — паттерннің негізгі жері.
+     * Промокод алдын ала тексерілген (дерекқордан немесе жадтан); null болса — промокодсыз.
+     */
+    public PriceQuote calculate(PricedProduct product, double quantityKg, PromoCode promo, LocalDate today) {
         BasePrice base = new BasePrice(product.getPricePerKg(), quantityKg);
         PriceComponent price = base;
 
-        if (product.getWholesaleDiscountPercent() > 0) {
-            price = new WholesaleDiscount(price, quantityKg, product.getWholesaleDiscountPercent());
+        if (product.wholesalePercent() > 0) {
+            price = new WholesaleDiscount(price, quantityKg, product.wholesalePercent());
         }
-        if (product.getSeasonalOffer() != null) {
-            price = new SeasonalDiscount(price, product.getSeasonalOffer(), today);
+        if (product.seasonalOffer() != null) {
+            price = new SeasonalDiscount(price, product.seasonalOffer(), today);
         }
-        if (promoCode != null) {
-            price = new PromoCodeDiscount(price, validatePromo(promoCode, today));
+        if (promo != null) {
+            price = new PromoCodeDiscount(price, promo);
         }
 
         return new PriceQuote(base.calculate(), price.calculate(), price.breakdown());
     }
 
-    public PriceQuote quote(Product product, double quantityKg) {
+    public PriceQuote quote(PricedProduct product, double quantityKg) {
         return quote(product, quantityKg, null, LocalDate.now());
     }
 

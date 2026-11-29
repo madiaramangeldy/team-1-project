@@ -1,13 +1,13 @@
 package kz.agromarket.orders;
 
 import java.util.List;
-import kz.agromarket.catalog.Product;
 import kz.agromarket.delivery.DeliveryMethod;
+import kz.agromarket.pricing.PricedProduct;
 
 /** Тексерулер тізбегіне берілетін тапсырыс жобасы (әлі сақталмаған) */
 public record OrderDraft(String buyerId, String buyerRegion, DeliveryMethod deliveryMethod, List<Line> lines) {
 
-    public record Line(Product product, double quantityKg) {
+    public record Line(PricedProduct product, double quantityKg) {
     }
 
     public double totalWeightKg() {

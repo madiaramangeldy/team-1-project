@@ -1,8 +1,9 @@
 package kz.agromarket.catalog;
 
 import java.math.BigDecimal;
+import kz.agromarket.pricing.PricedProduct;
 
-public class Product {
+public class Product implements PricedProduct {
 
     private final String id;
     private final String farmerId;
@@ -51,4 +52,21 @@ public class Product {
     public String getPhotoUrl() { return photoUrl; }
     public double getWholesaleDiscountPercent() { return wholesaleDiscountPercent; }
     public SeasonalOffer getSeasonalOffer() { return seasonalOffer; }
+
+    // ---------- PricedProduct ----------
+
+    @Override
+    public double availableKg() {
+        return stockKg;
+    }
+
+    @Override
+    public double wholesalePercent() {
+        return wholesaleDiscountPercent;
+    }
+
+    @Override
+    public SeasonalOffer seasonalOffer() {
+        return seasonalOffer;
+    }
 }
