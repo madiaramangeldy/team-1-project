@@ -1,6 +1,7 @@
 # =====================================================================
 # AgroMarket CI — әр Pull Request пен main-ге push кезінде іске қосылады.
-#   1. backend: linter (Checkstyle) + сборка + барлық тесттер (mvn verify)
+#   1. backend: linter (Checkstyle) + сборка + unit, integration (Testcontainers) және e2e тесттер
+#      + JaCoCo код жабу есебі (Job Summary-де пайыз, артефакт ретінде HTML есеп, README-дегі бейдж)
 #   2. docker:  Docker образы сәтті жиналатынын тексеру
 # Екеуі де жасыл болмаса, PR-ды біріктіруге болмайды (main қорғалған).
 # =====================================================================
@@ -17,6 +18,8 @@ jobs:
   backend:
     name: Backend — lint, build, test
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # бейджіні badges тармағына жариялау үшін (тек main-ге push кезінде)
     defaults:
       run:
         working-directory: backend
@@ -31,7 +34,7 @@ jobs:
           java-version: '17'
           cache: maven
 
-      - name: Checkstyle + сборка + тесттер
+      - name: Checkstyle + сборка + тесттер (unit, integration, e2e) + JaCoCo
         run: mvn -B verify
 
       - name: Тест есептерін сақтау
@@ -40,6 +43,50 @@ jobs:
         with:
           name: test-reports
           path: backend/target/surefire-reports/
+
+      - name: Код жабу есебін сақтау (HTML)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: backend/target/site/jacoco/
+
+      - name: Код жабу бейджін жасау
+        id: jacoco
+        uses: cicirello/jacoco-badge-generator@v2
+        with:
+          jacoco-csv-file: backend/target/site/jacoco/jacoco.csv
+          badges-directory: badges
+          generate-branches-badge: true
+          generate-summary: true
+
+      - name: Код жабу — Job Summary
+        working-directory: .
+        run: |
+          COVERAGE=$(awk "BEGIN { printf \"%.1f\", ${{ steps.jacoco.outputs.coverage }} * 100 }")
+          BRANCHES=$(awk "BEGIN { printf \"%.1f\", ${{ steps.jacoco.outputs.branches }} * 100 }")
+          {
+            echo "### 🧪 Код жабу (JaCoCo) — сервис және домен қабаты"
+            echo ""
+            echo "| Метрика | Мән | Талап |"
+            echo "|---|---|---|"
+            echo "| Жолдар (instructions) | ${COVERAGE}% | > 60% |"
+            echo "| Тармақтар (branches) | ${BRANCHES}% | — |"
+            echo ""
+            echo "Толық HTML есеп: осы іске қосудың **coverage-report** артефактісі."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Бейджіні badges тармағына жариялау
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        working-directory: badges
+        run: |
+          git init -q
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -q -m "Coverage badge"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" HEAD:badges
 
   docker:
     name: Docker образын жинау
