@@ -28,20 +28,22 @@ flowchart TB
 
     system["🌾 AgroMarket<br/>фермерлердің агромаркетплейсі"]
 
-    stripe["💳 Stripe<br/>төлем жүйесі (test mode)"]
+    stripe["💳 Stripe<br/>төлем жүйесі (test-режим, имитация)"]
+    meteo["🌦️ Open-Meteo<br/>ауа райы API (нақты сыртқы сервис)"]
 
     buyer -->|"өнім іздейді, тапсырыс береді, төлейді"| system
     farmer -->|"өнім қосады, тапсырыстарды өңдейді"| system
     courier -->|"жеткізу мәртебесін жаңартады"| system
     moderator -->|"фермерлерді верификациялайды"| system
     system -->|"карта төлемі"| stripe
+    system -->|"3 күндік болжам"| meteo
 
     classDef person fill:#e8f5e9,stroke:#2f7d32,color:#1f2a1f
     classDef sys fill:#2f7d32,stroke:#1b5e20,color:#ffffff
     classDef ext fill:#eeeeee,stroke:#757575,color:#1f2a1f
     class buyer,farmer,courier,moderator person
     class system sys
-    class stripe ext
+    class stripe,meteo ext
 ```
 
 ## 3. C4 — 2-деңгей: Контейнерлер
@@ -55,24 +57,26 @@ flowchart LR
     subgraph agromarket["AgroMarket (docker compose)"]
         frontend["Frontend<br/><i>React 18 + Vite, nginx</i><br/>беттер, формалар"]
         backend["Backend API<br/><i>Java 17, Spring Boot 3</i><br/>бизнес-логика, паттерндер, REST"]
-        db[("PostgreSQL 16<br/>14 кесте, Flyway")]
+        db[("PostgreSQL 16<br/>15 кесте, Flyway V1–V3")]
         minio[("MinIO<br/>өнім фотолары, құжаттар")]
     end
 
-    stripe["Stripe API<br/>test mode"]
+    stripe["Stripe<br/>test-режим (StripeClient имитациясы)"]
+    meteo["Open-Meteo API<br/>ауа райы"]
 
     user -->|HTTPS| frontend
     frontend -->|"REST / JSON<br/>/api/..."| backend
     backend -->|"JPA / JDBC"| db
     backend -->|"S3 API"| minio
-    backend -->|HTTPS| stripe
+    backend -.->|"Adapter"| stripe
+    backend -->|"HTTPS, timeout 3 с, кэш 1 сағ"| meteo
 
     classDef container fill:#2f7d32,stroke:#1b5e20,color:#ffffff
     classDef store fill:#c8e6c9,stroke:#2f7d32,color:#1f2a1f
     classDef ext fill:#eeeeee,stroke:#757575,color:#1f2a1f
     class frontend,backend container
     class db,minio store
-    class stripe,user ext
+    class stripe,meteo,user ext
 ```
 
 | Контейнер | Технология | Порт | Жауапкершілігі |
@@ -81,6 +85,13 @@ flowchart LR
 | Backend API | Java 17, Spring Boot 3.3 | 8080 | REST API, бизнес-логика, Swagger (`/swagger-ui.html`) |
 | PostgreSQL | PostgreSQL 16 | 5432 | Негізгі дерекқор, миграциялар — Flyway |
 | MinIO | S3-үйлесімді сақтау | 9000, 9001 | Өнім фотолары және фермер құжаттары |
+
+**Сыртқы жүйелер:**
+
+| Жүйе | Қалай қосылған | Қате болса |
+|---|---|---|
+| Open-Meteo (ауа райы) | `OpenMeteoAdapter` → `WeatherProvider` (Adapter), `RestClient`, timeout 3 с, жауап 1 сағат кэште | API құламайды: соңғы болжам (`stale`) немесе `available: false` + түсінікті хабар |
+| Stripe (төлем) | `StripeAdapter` → `PaymentGateway` (Adapter); оқу жобасында `StripeClient` — test-режим имитациясы | Төлем `PAYMENT_FAILED`, қайта төлеуге болады |
 
 ## 4. Қабаттар (Layered Architecture)
 
@@ -208,7 +219,8 @@ sequenceDiagram
 ## 9. Сапа және DevOps
 
 - **Git workflow:** `main` тармағы қорғалған; әр өзгеріс — бөлек тармақ → Pull Request → кемінде 1 approve → merge
-- **CI** (`.github/workflows/ci.yml`): әр PR-да Checkstyle + сборка + барлық тесттер + Docker образын жинау
+- **CI** (`.github/workflows/ci.yml`): әр PR-да Checkstyle + сборка + unit, integration, e2e тесттер + JaCoCo код жабу есебі + Docker образын жинау
+- **Тесттер:** 96 unit (JUnit 5 + Mockito), 21 integration және 2 e2e (Testcontainers — Docker-дегі нақты PostgreSQL 16); код жабу (JaCoCo) README-дегі бейджде
 - **Қате форматы:** барлық қателер бірыңғай JSON (`GlobalExceptionHandler`)
 - **Миграциялар:** кестелерді тек Flyway жасайды; Hibernate тек тексереді (`ddl-auto: validate`)
 - **Құпия деректер:** `.env` файлында, GitHub-қа жүктелмейді (`.env.example` — үлгі)
