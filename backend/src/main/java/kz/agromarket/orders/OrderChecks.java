@@ -26,9 +26,9 @@ public final class OrderChecks {
         @Override
         protected void check(OrderDraft draft) {
             for (OrderDraft.Line line : draft.lines()) {
-                if (line.quantityKg() > line.product().getStockKg()) {
+                if (line.quantityKg() > line.product().availableKg()) {
                     throw new DomainException("OUT_OF_STOCK", "«" + line.product().getName()
-                            + "» қоймада жеткіліксіз: бар болғаны " + kg(line.product().getStockKg())
+                            + "» қоймада жеткіліксіз: бар болғаны " + kg(line.product().availableKg())
                             + " кг, сіз " + kg(line.quantityKg()) + " кг сұрадыңыз");
                 }
             }

@@ -68,12 +68,12 @@ public class OrdersService {
 
         // Ішкі тапсырыстарға бөлу: әр фермерге бөлек
         Map<String, List<Order.Item>> itemsByFarmer = new LinkedHashMap<>();
-        for (OrderDraft.Line line : lines) {
-            Product product = line.product();
-            PriceQuote price = pricing.quote(product, line.quantityKg(), request.promoCode(), today); // Decorator
+        cartItems.forEach((productId, kg) -> {
+            Product product = catalog.getProduct(productId);
+            PriceQuote price = pricing.quote(product, kg, request.promoCode(), today); // Decorator
             itemsByFarmer.computeIfAbsent(product.getFarmerId(), k -> new ArrayList<>())
-                    .add(new Order.Item(product.getId(), product.getName(), line.quantityKg(), price));
-        }
+                    .add(new Order.Item(product.getId(), product.getName(), kg, price));
+        });
         List<Order.SubOrder> subOrders = new ArrayList<>();
         itemsByFarmer.forEach((farmerId, items) -> subOrders.add(
                 new Order.SubOrder(Ids.next("sub"), farmerId, items, sum(items))));

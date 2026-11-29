@@ -15,6 +15,7 @@ public record AgroMarketProperties(
         Payment payment,
         Jwt jwt,
         Storage storage,
+        Weather weather,
         boolean seedDemoData) {
 
     public record Payment(PaymentGatewayFactory.CardProvider cardProvider) {
@@ -26,5 +27,9 @@ public record AgroMarketProperties(
 
     /** MinIO баптаулары. endpoint бос болса — файлдар жадта сақталады (тест режимі) */
     public record Storage(String endpoint, String accessKey, String secretKey, String bucket) {
+    }
+
+    /** Сыртқы ауа райы API-ы (Open-Meteo) */
+    public record Weather(String baseUrl, int timeoutMs) {
     }
 }

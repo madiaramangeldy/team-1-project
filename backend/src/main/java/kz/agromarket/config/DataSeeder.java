@@ -103,8 +103,12 @@ public class DataSeeder implements CommandLineRunner {
 
     private ProductEntity product(FarmerProfileEntity farmer, String category, String name,
                                   double pricePerKg, double stockKg, boolean organic) {
-        return products.save(new ProductEntity(farmer, category(category), farmer.getRegion(), name,
-                BigDecimal.valueOf(pricePerKg), BigDecimal.valueOf(stockKg), organic));
+        return products.save(ProductEntity.builder(farmer, name)
+                .category(category(category))
+                .price(pricePerKg)
+                .stock(stockKg)
+                .organic(organic)
+                .build());
     }
 
     private RegionEntity region(String name) {
