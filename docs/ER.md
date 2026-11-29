@@ -4,6 +4,7 @@
 
 - `V1__init.sql` — 14 кесте, байланыстар, шектеулер (constraints), индекстер
 - `V2__seed_reference_data.sql` — анықтамалық деректер: өңірлер, санаттар, промокодтар
+- `V3__farmer_sales.sql` — `farmer_sales` кестесі (15-ші кесте): US-12 сату дашборды үшін күндік статистика, оны Observer тыңдаушысы (`SalesStatsListener`) толтырады
 
 ## Диаграмма
 
@@ -23,6 +24,7 @@ erDiagram
     FARMER_PROFILES ||--o{ PRODUCTS : "сатады"
     FARMER_PROFILES ||--o{ SUB_ORDERS : "ішкі тапсырыс алады"
     FARMER_PROFILES ||--o{ REVIEWS : "пікір алады"
+    FARMER_PROFILES ||--o{ FARMER_SALES : "сату статистикасы"
 
     CARTS ||--o{ CART_ITEMS : "құрамы"
     PRODUCTS ||--o{ CART_ITEMS : "себетте"
@@ -128,6 +130,15 @@ erDiagram
         bigint user_id FK
         varchar text
         boolean is_read
+    }
+    FARMER_SALES {
+        bigint id PK
+        bigint farmer_id FK
+        date sale_date
+        varchar product_name
+        numeric sold_kg
+        numeric revenue
+        int orders_count
     }
 ```
 

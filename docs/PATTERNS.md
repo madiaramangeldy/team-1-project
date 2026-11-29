@@ -1,17 +1,37 @@
 # Design Patterns — AgroMarket
 
-Жобада **үш топтан 8 паттерн** қолданылады. Әр паттерн нақты бір мәселені шешеді және нақты user story-ге байланған.
+Жобада **8 классикалық (GoF) паттерн үш топтан** және **1 enterprise паттерн** қолданылады. Әр паттерн нақты мәселені шешеді, нақты user story-ге байланған; GoF паттерндердің бәрі unit-тестпен тексерілген. Әр бөлімде **«Неге осы паттерн?»** кестесі бар: қандай басқа нұсқаларды қарастырдық және неге таңдамадық.
 
 | # | Паттерн | Тобы | Қай жерде | User story | Тест |
 |---|---|---|---|---|---|
-| 1 | [Factory Method](#1-factory-method) | Creational | `delivery`, `payments` | US-08, US-10 | `OrdersTest` |
-| 2 | [Builder](#2-builder) | Creational | `catalog` | US-03 | `CatalogTest` |
-| 3 | [Decorator](#3-decorator) | Structural | `pricing` | US-06, US-07 | `CartAndPricingTest` |
-| 4 | [Adapter](#4-adapter) | Structural | `payments` | US-10 | `OrdersTest` |
-| 5 | [Strategy](#5-strategy) | Behavioral | `delivery` | US-08 | `OrdersTest` |
-| 6 | [Chain of Responsibility](#6-chain-of-responsibility) | Behavioral | `orders` | US-09 | `OrdersTest` |
-| 7 | [Observer](#7-observer) | Behavioral | `common`, `notifications`, `analytics` | US-11, US-12 | `OrdersTest` |
+| 1 | [Factory Method](#1-factory-method) | Creational | `delivery`, `payments` | US-08, US-10 | `OrdersTest`, `CheckoutServiceTest` |
+| 2 | [Builder](#2-builder) | Creational | `catalog` (`ProductEntity.Builder`) | US-03 | `ProductBuilderTest` |
+| 3 | [Decorator](#3-decorator) | Structural | `pricing` | US-05, US-06, US-07 | `CartAndPricingTest`, `ShoppingCartServiceTest` |
+| 4 | [Adapter](#4-adapter) | Structural | `payments`, `common/storage`, `weather` | US-01, US-03, US-10 | `OrdersTest`, `ProductPhotoTest`, `WeatherServiceTest` |
+| 5 | [Strategy](#5-strategy) | Behavioral | `delivery` | US-08 | `OrdersTest`, `CheckoutServiceTest` |
+| 6 | [Chain of Responsibility](#6-chain-of-responsibility) | Behavioral | `orders`, `security` | US-01, US-09 | `OrdersTest`, `CheckoutServiceTest` |
+| 7 | [Observer](#7-observer) | Behavioral | `common`, `notifications`, `analytics`, `catalog` | US-02, US-11, US-12, US-13, US-14 | `SalesStatsTest`, `ReviewTest`, `DeliveryTest` |
 | 8 | [State](#8-state) | Behavioral | `orders` (жеткізу мәртебесі) | US-14 | `DeliveryTest` |
+| 9 | [Specification](#9-specification) | Enterprise (DDD) | `catalog` | US-04 | Swagger |
+
+### Әр user story-дегі паттерн
+
+| User story | Паттерн | Кодтағы орны |
+|---|---|---|
+| US-01 Фермердің тіркелуі | Adapter, Chain of Responsibility | `FileStorage` ← `MinioFileStorage` (құжат), `JwtAuthenticationFilter` (Spring Security тізбегі) |
+| US-02 Верификация | Observer | `FarmerVerifiedEvent` → `FarmerVerificationListener` |
+| US-03 Өнім қосу | Builder, Adapter | `ProductEntity.Builder`, `MinioFileStorage` (фото) |
+| US-04 Каталогты сүзу | Specification | `ProductSpecifications.catalog(Filter)` |
+| US-05 Себет | Decorator | `ShoppingCartService` → `PricingService.calculate` |
+| US-06 Көтерме баға | Decorator | `WholesaleDiscount` |
+| US-07 Маусымдық жеңілдік, промокод | Decorator | `SeasonalDiscount`, `PromoCodeDiscount` |
+| US-08 Жеткізу тәсілі | Strategy, Factory Method | `DeliveryCostStrategy`, `DeliveryStrategyFactory` |
+| US-09 Тапсырыс рәсімдеу | Chain of Responsibility | `OrderChecks`: қалдық → салмақ → өңір → алаяқтық |
+| US-10 Төлем | Adapter, Factory Method | `StripeAdapter`, `CashOnDeliveryAdapter`, `PaymentGatewayFactory` |
+| US-11 Төлем туралы хабарлама | Observer | `OrderPaidEvent` → `StockListener`, `OrderNotificationListener` |
+| US-12 Сату дашборды | Observer | `OrderPaidEvent` → `SalesStatsListener` → `farmer_sales` кестесі |
+| US-13 Пікір | Observer | `ReviewCreatedEvent` → `ReviewNotificationListener` |
+| US-14 Жеткізу мәртебесі | State, Observer | `DeliveryStatus`, `DeliveryStatusChangedEvent` |
 
 Код: `backend/src/main/java/kz/agromarket/` · Тесттер: `backend/src/test/java/kz/agromarket/`
 
@@ -56,42 +76,67 @@ PaymentResult result = gateway.pay(request); // қай провайдер еке
 
 **Нәтиже:** карта провайдері `application.yml`-да ауыстырылады (`card-provider: STRIPE`), `OrdersService` өзгермейді.
 
+### Неге Factory Method? Басқа нұсқалар
+
+| Нұсқа | Неге таңдамадық |
+|---|---|
+| Сервисте `new StripeAdapter()` | Сервис нақты класқа байланады — провайдерді ауыстыру үшін сервис кодын өзгерту керек |
+| Сервис ішінде `switch (method)` | Әр жаңа тәсіл `CheckoutService`-ті өзгертеді (O принципі бұзылады), тест қиындайды |
+| Abstract Factory | Ол өзара байланысты объектілер **отбасын** жасайды; бізде бір ғана өнім (стратегия немесе адаптер) — артық күрделілік |
+| Тек Spring DI | DI объектіні қосымша **іске қосылғанда** бір рет таңдайды, ал бізге таңдау **әр сұраныста** керек (сатып алушы тәсілді өзі таңдайды) |
+
+**Тест:** `OrdersTest`, `CheckoutServiceTest`
+
 ---
 
 ## 2. Builder
 
-**Тобы:** Creational (жасаушы)
+**Тобы:** Creational (жасаушы) · **User story:** US-03
 
-**Мәселе:** өнімде 9 өріс бар. Конструкторға 9 параметрді ретімен беру қиын және қате жіберу оңай (`new ProductRequest("Қызанақ", "Көкөніс", "Алматы", 600, 500, true, photo, 10, null)` — қайсысы қай өріс?).
+**Мәселе:** өнімде 11 өріс бар, жартысы міндетті емес (жеңілдіктер, маусым күндері, өңір, органик). Конструкторға 11 параметрді ретімен беру қиын: `new ProductEntity(farmer, cat, region, "Қызанақ", 600, 500, true, 10, null, null, null)` — қайсысы баға, қайсысы қалдық?
 
-**Шешім:** объектіні қадамдап, әр өрісті атымен толтырамыз.
+**Шешім:** өнімді қадамдап, әр өрісті **атымен** толтырамыз. Барлық тексеру `build()` ішінде бір жерде: дұрыс емес өнім мүлде жасалмайды.
 
-**Файл:** [`catalog/ProductRequest.java`](../backend/src/main/java/kz/agromarket/catalog/ProductRequest.java)
+**Файлдар:** [`catalog/persistence/ProductEntity.java`](../backend/src/main/java/kz/agromarket/catalog/persistence/ProductEntity.java) (`ProductEntity.Builder`) — `ProductService.create` және `DataSeeder` қолданады; домендік нұсқасы — [`catalog/ProductRequest.java`](../backend/src/main/java/kz/agromarket/catalog/ProductRequest.java)
 
 ```mermaid
 classDiagram
-    class ProductRequest {
-        <<record>>
-        +builder() Builder
+    class ProductEntity {
+        +builder(farmer, name) Builder
     }
     class Builder {
-        +name(String) Builder
-        +category(String) Builder
-        +pricePerKg(double) Builder
-        +wholesaleDiscount(double) Builder
-        +build() ProductRequest
+        +category(CategoryEntity) Builder
+        +region(RegionEntity) Builder
+        +price(BigDecimal) Builder
+        +stock(BigDecimal) Builder
+        +organic(boolean) Builder
+        +wholesaleDiscount(BigDecimal) Builder
+        +seasonalDiscount(percent, from, to) Builder
+        +build() ProductEntity
     }
-    ProductRequest *-- Builder : ішкі класс
-    Builder ..> ProductRequest : build()
+    ProductEntity *-- Builder : ішкі класс
+    Builder ..> ProductEntity : build()
+    ProductService ..> Builder : create()
 ```
 
 ```java
-ProductRequest request = ProductRequest.builder()
-        .name("Қызанақ").category("Көкөніс").region("Алматы облысы")
-        .pricePerKg(600).stockKg(500).organic(true)
-        .wholesaleDiscount(10)
-        .build();
+ProductEntity product = ProductEntity.builder(farmer, "Қызанақ")
+        .category(vegetables)
+        .price(600).stock(500)
+        .wholesaleDiscount(10)          // міндетті емес
+        .build();                       // мұнда тексеріледі: баға > 0, жеңілдік 0–100%, күндер ретімен
 ```
+
+### Неге Builder? Басқа нұсқалар
+
+| Нұсқа | Неге таңдамадық |
+|---|---|
+| Ұзын конструктор (11 параметр) | Параметрлердің ретін шатастыру оңай, міндетті емес өрістерге `null` беру керек |
+| Бос конструктор + сеттерлер | Объект аралық күйде дұрыс емес болады; тексеру бір жерде емес |
+| Factory Method | Объектіні бір қадаммен жасайды — көп міндетті емес өріс мәселесін шешпейді |
+| Lombok `@Builder` | Кодты жасырады, `build()` ішіне тексеру қосу ыңғайсыз; қорғауда түсіндіру қиын |
+
+**Тест:** `ProductBuilderTest`, `CatalogTest`
 
 ---
 
@@ -143,6 +188,17 @@ price = new PromoCodeDiscount(price, promo);               // −10% → 27 702 
 
 **SOLID:** Open/Closed — жаңа жеңілдік қосу үшін бар кластар өзгермейді, бір жаңа декоратор жазылады.
 
+### Неге Decorator? Басқа нұсқалар
+
+| Нұсқа | Неге таңдамадық |
+|---|---|
+| Бір әдісте `if/else` | Әр жаңа жеңілдік — әдісті өзгерту; жеңілдіктердің реті мен комбинациялары араласып кетеді |
+| Мұрагерлік (`WholesaleSeasonalPromoPrice`) | 3 жеңілдікке 2³ = 8 класс керек, 4 жеңілдікке — 16 |
+| Strategy | Бір уақытта **бір** стратегия таңдалады, ал бізде жеңілдіктер **бірге** қолданылып, бірінің үстіне бірі оралады |
+| Chain of Responsibility | Тізбек сұранысты өңдейді немесе тоқтатады; бізге әр қабат бағаны өзгертіп, келесіге беруі және өз жолын (`breakdown`) қосуы керек |
+
+**Тест:** `CartAndPricingTest`, `ShoppingCartServiceTest`, `CheckoutServiceTest`
+
 ---
 
 ## 4. Adapter
@@ -186,6 +242,18 @@ return new PaymentResult(success, Status.PAID, intent.id(), "stripe", null);
 
 **SOLID:** Liskov Substitution — кез келген адаптер бірдей `PaymentResult` қайтарады, сондықтан Stripe-ты қолма-қол төлемге ауыстыру тапсырысты бұзбайды.
 
+### Неге Adapter? Басқа нұсқалар
+
+| Нұсқа | Неге таңдамадық |
+|---|---|
+| SDK-ны сервисте тікелей шақыру | Stripe-тың тиынмен жұмысы, MinIO-ның `PutObjectArgs`-ы бизнес-логикаға араласады; тест үшін нақты Stripe/MinIO керек болады |
+| Facade | Facade күрделі жүйені **жеңілдетеді**; бізге әртүрлі интерфейстерді **бір ортақ интерфейске келтіру** керек — бұл дәл Adapter-дің міндеті |
+| Bridge | Абстракция мен іске асыруды бірге дамыту үшін; бізде бөтен дайын API бар, оны өзгерте алмаймыз |
+
+Adapter жобада үш жерде: төлем (`PaymentGateway` ← Stripe, қолма-қол), файлдар (`FileStorage` ← MinIO) және сыртқы ауа райы API-ы (`WeatherProvider` ← `OpenMeteoAdapter`). Тесттерде MinIO орнына `InMemoryFileStorage` қойылады — сервистер айырмашылықты білмейді.
+
+**Тест:** `OrdersTest`, `CheckoutServiceTest`, `ProductPhotoTest`, `AccountServiceTest`
+
 ---
 
 ## 5. Strategy
@@ -220,6 +288,16 @@ classDiagram
 | `PickupStrategy` | 0 ₸ |
 | `CityCourierStrategy` | 1 500 ₸ |
 | `IntercityStrategy` | 2 000 + салмақ × 30 + қашықтық × 15 |
+
+### Неге Strategy? Басқа нұсқалар
+
+| Нұсқа | Неге таңдамадық |
+|---|---|
+| `switch (method)` формулалармен | Жаңа тәсіл — сервисті өзгерту; формулаларды бөлек тестілеу қиын |
+| State | State-те объект **өзі** келесі күйге ауысады; жеткізу тәсілі ауыспайды — оны сатып алушы **сырттан таңдайды** |
+| Decorator | Жеткізу құндары бір-бірін орамайды — тек біреуі қолданылады |
+
+**Тест:** `OrdersTest`, `CheckoutServiceTest`
 
 ---
 
@@ -270,17 +348,29 @@ first.setNext(new MinWeightCheck(5))
 
 **SOLID:** Open/Closed — жаңа тексеру = жаңа класс + `setNext()`, `OrdersService` өзгермейді.
 
+### Неге Chain of Responsibility? Басқа нұсқалар
+
+| Нұсқа | Неге таңдамадық |
+|---|---|
+| Бір үлкен `validate()` әдісі | Тексеруді қосу, алып тастау немесе ретін өзгерту үшін әдісті өзгерту керек; әр тексеруді бөлек тестілеу қиын |
+| Decorator | Нәтижені орап өзгертеді; бізге «өтті — келесіге бер / өтпеді — тоқта» шешімі керек |
+| Observer | Барлық тыңдаушы қатар хабар алады және тоқтата алмайды; бізге **ретімен** және **бірінші қатеде тоқтау** керек |
+
+**Жобада екінші рет:** US-01 — Spring Security өзі сүзгілер тізбегі (Chain of Responsibility). Біз оған өз буынымызды қостық: `JwtAuthenticationFilter` токенді тексеріп, `chain.doFilter(...)` арқылы келесі буынға береді.
+
+**Тест:** `OrdersTest`, `CheckoutServiceTest`
+
 ---
 
 ## 7. Observer
 
-**Тобы:** Behavioral (мінез-құлықтық)
+**Тобы:** Behavioral (мінез-құлықтық) · **User story:** US-02, US-11, US-12, US-13, US-14
 
-**Мәселе:** төлемнен кейін 3 тәуелсіз әрекет орындалуы керек: фермерге хабарлама, қалдықты азайту, статистиканы жаңарту. `OrdersService` оларды тікелей шақырса, ол `notifications`, `catalog`, `analytics` модульдеріне тәуелді болады.
+**Мәселе:** тапсырыс төленгенде 3 тәуелсіз әрекет орындалуы керек: қалдықты азайту, фермер мен сатып алушыға хабарлама, сату статистикасын жинау. `CheckoutService` оларды тікелей шақырса, ол `catalog`, `notifications`, `analytics` модульдеріне тәуелді болады, ал әр жаңа әрекет сервисті өзгертеді.
 
-**Шешім:** `OrdersService` тек `OrderPaid` оқиғасын жариялайды. Қызығатын модульдер оған алдын ала жазылады (subscribe) және өздері өңдейді.
+**Шешім:** сервис тек оқиға жариялайды (`OrderPaidEvent`). Қызығатын тыңдаушылар оған алдын ала жазылады және өздері әрекет етеді. Жариялаушы тыңдаушыларды білмейді.
 
-**Файлдар:** [`common/EventBus.java`](../backend/src/main/java/kz/agromarket/common/EventBus.java), [`notifications/NotificationService.java`](../backend/src/main/java/kz/agromarket/notifications/NotificationService.java), [`analytics/AnalyticsService.java`](../backend/src/main/java/kz/agromarket/analytics/AnalyticsService.java)
+**Файлдар:** [`common/EventBus.java`](../backend/src/main/java/kz/agromarket/common/EventBus.java), `catalog/application/StockListener`, `notifications/application/*Listener`, `analytics/application/SalesStatsListener`
 
 ```mermaid
 classDiagram
@@ -288,25 +378,42 @@ classDiagram
         +subscribe(Class, Consumer)
         +publish(Object)
     }
-    class OrdersService {
-        -markPaid(Order)
+    class CheckoutService {
+        -markPaid(order)
     }
-    class NotificationService {
-        -onOrderPaid(OrderPaid)
+    class StockListener {
+        -onOrderPaid() қалдық азаяды
     }
-    class CatalogService {
-        +subscribeToEvents(EventBus)
+    class OrderNotificationListener {
+        -onOrderPaid() хабарлама
     }
-    class AnalyticsService {
-        -record(OrderPaid)
+    class SalesStatsListener {
+        -onOrderPaid() статистика
     }
-    OrdersService --> EventBus : publish(OrderPaid)
-    EventBus --> NotificationService : хабарлайды
-    EventBus --> CatalogService : хабарлайды
-    EventBus --> AnalyticsService : хабарлайды
+    CheckoutService --> EventBus : publish(OrderPaidEvent)
+    EventBus --> StockListener
+    EventBus --> OrderNotificationListener
+    EventBus --> SalesStatsListener
 ```
 
-**Келесі қадам:** `EventBus` Spring-тің `ApplicationEventPublisher` және `@EventListener` механизмімен ауыстырылады — паттерн сол қалады.
+| Оқиға | Кім жариялайды | Тыңдаушылар | User story |
+|---|---|---|---|
+| `OrderPaidEvent` | `CheckoutService` | `StockListener`, `OrderNotificationListener`, `SalesStatsListener` | US-11, US-12 |
+| `FarmerVerifiedEvent` | `AccountService` | `FarmerVerificationListener` | US-02 |
+| `ReviewCreatedEvent` | `ReviewService` | `ReviewNotificationListener` | US-13 |
+| `DeliveryStatusChangedEvent` | `DeliveryService` | `DeliveryNotificationListener` | US-14 |
+
+`EventBus` синхронды: тыңдаушылар төлеммен **бір транзакцияда** орындалады — бірі қате берсе, бәрі кері қайтарылады.
+
+### Неге Observer? Басқа нұсқалар
+
+| Нұсқа | Неге таңдамадық |
+|---|---|
+| Сервисте тікелей шақыру (`stock.decrease(); notify(); stats.add();`) | Сервис 3 модульге тәуелді; SMS қосу үшін төлем кодын өзгерту керек |
+| Mediator | Компоненттер арасындағы **екі жақты** байланысты басқарады; бізде бір бағытты «болды — хабарла» жеткілікті |
+| Хабар брокері (Kafka, RabbitMQ) | Бір қосымша (монолит) үшін артық инфрақұрылым; синхронды EventBus-та транзакция мен rollback қарапайым |
+
+**Тест:** `CheckoutServiceTest`, `SalesStatsTest`, `ReviewTest`, `DeliveryTest`, `AccountServiceTest`
 
 ---
 
@@ -339,6 +446,56 @@ stateDiagram-v2
 
 Әр ауысудан кейін `DeliveryStatusChangedEvent` жарияланады — сатып алушыға хабарламаны Observer тыңдаушысы жібереді.
 
+### Неге State? Басқа нұсқалар
+
+| Нұсқа | Неге таңдамадық |
+|---|---|
+| `if (status == X && action == Y)` тексерулері | Ережелер бірнеше сервиске тарайды; жаңа мәртебе қосылса — бәрін қайта тексеру керек |
+| Strategy | Стратегияны сырттан таңдайды; State-те объект **өзі** келесі күйге ауысады |
+| Рұқсат кестесі `Map<Status, Set<Status>>` | Жұмыс істейді, бірақ әр әрекеттің (`pickUp`, `deliver`) өз әдісі мен түсінікті қатесі болмайды |
+
+**Тест:** `DeliveryTest`
+
+---
+
+## 9. Specification
+
+**Тобы:** Enterprise паттерн (Domain-Driven Design, Evans/Fowler; құрылымы — Composite) · **User story:** US-04
+
+**Мәселе:** каталогта 7 сүзгі бар (санат, өңір, органик, баға «бастап/дейін», атауы, фермер), кез келгені бос болуы мүмкін және бәрі бірге қолданылады. Әр комбинацияға бөлек әдіс жазу мүмкін емес.
+
+**Шешім:** әр сүзгі — бөлек шарт (`Predicate`). Тек берілген сүзгілер `AND` арқылы бір шартқа жиналады, ал «тек расталған фермерлер» шарты әрқашан қосылады. Spring Data оны бір SQL сұрауына айналдырады, пагинациямен бірге.
+
+**Файл:** [`catalog/persistence/ProductSpecifications.java`](../backend/src/main/java/kz/agromarket/catalog/persistence/ProductSpecifications.java)
+
+```mermaid
+classDiagram
+    class Specification~ProductEntity~ {
+        <<interface>>
+        +toPredicate(root, query, cb) Predicate
+    }
+    class ProductSpecifications {
+        +catalog(Filter) Specification
+    }
+    class Filter {
+        <<record>>
+        category, region, organic, minPrice, maxPrice, q, farmerId
+    }
+    ProductSpecifications ..> Specification : жасайды
+    ProductSpecifications ..> Filter
+    ProductService --> ProductSpecifications
+```
+
+### Неге Specification? Басқа нұсқалар
+
+| Нұсқа | Неге таңдамадық |
+|---|---|
+| Әр комбинацияға репозиторий әдісі (`findByCategoryAndRegionAndOrganic…`) | 5 сүзгінің өзіне 2⁵ = 32 әдіс керек |
+| JPQL жолын қолмен құрау (`"... and region = " + x`) | SQL injection қаупі, бос орын мен `and` қателері оңай |
+| Бәрін жүктеп, Java-да сүзу | 10 000 өнім жадқа жүктеледі, пагинация мағынасыз болады |
+
+**Тексеру:** Swagger — `GET /api/products?category=Көкөніс&region=Алматы облысы&organic=true`
+
 ---
 
 ## SOLID принциптері
@@ -349,4 +506,4 @@ stateDiagram-v2
 | **O** — Open/Closed | Жаңа жеңілдік — жаңа декоратор; жаңа тексеру — тізбектің жаңа буыны; жаңа жеткізу — жаңа стратегия |
 | **L** — Liskov Substitution | `StripeAdapter` пен `CashOnDeliveryAdapter` бірін-бірі алмастыра алады: екеуі де `PaymentResult` қайтарады |
 | **I** — Interface Segregation | `PriceComponent`, `DeliveryCostStrategy`, `PaymentGateway` — әрқайсысында тек 1–2 әдіс |
-| **D** — Dependency Inversion | `OrdersService` нақты кластарға емес, интерфейстер мен фабрикаларға тәуелді; тәуелділіктерді Spring DI береді (`config/DomainConfig.java`) |
+| **D** — Dependency Inversion | `CheckoutService` нақты кластарға емес, интерфейстер мен фабрикаларға тәуелді; тәуелділіктерді Spring DI береді (`config/DomainConfig.java`) |
