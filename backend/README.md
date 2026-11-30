@@ -35,11 +35,11 @@ Controller (REST, DTO)  →  Service (бизнес-логика, паттерн�
 
 | User Story | Файл | Паттерн |
 |---|---|---|
-| US-01 Фермердің тіркелуі | `auth/AuthService.java` | — |
+| US-01 Фермердің тіркелуі | `auth/AuthService.java` | **Adapter**, **Chain of Responsibility**  |
 | US-02 Фермерді верификациялау | `auth/AuthService.java` | Observer (хабарлама) |
 | US-03 Өнім қосу | `catalog/CatalogService.java`, `catalog/ProductRequest.java` | Builder |
 | US-04 Каталогты сүзу | `catalog/CatalogService.java`, `catalog/CatalogFilter.java` | — |
-| US-05 Себет | `cart/CartService.java` | — |
+| US-05 Себет | `cart/CartService.java` | **Decorator** |
 | US-06 Көтерме баға | `pricing/WholesaleDiscount.java` | **Decorator** |
 | US-07 Маусымдық жеңілдік, промокод | `pricing/SeasonalDiscount.java`, `pricing/PromoCodeDiscount.java` | **Decorator** |
 | US-08 Жеткізу тәсілі | `delivery/*Strategy.java`, `delivery/DeliveryStrategyFactory.java` | **Strategy**, **Factory Method** |
