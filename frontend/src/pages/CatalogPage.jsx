@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { useCart } from '../cart.jsx';
@@ -17,8 +17,12 @@ const EMPTY_FILTER = { q: '', category: '', region: '', organic: false, minPrice
 export default function CatalogPage() {
   const { user } = useAuth();
   const { refreshCart } = useCart();
-  const [filter, setFilter] = useState(EMPTY_FILTER);
-  const [search, setSearch] = useState('');
+  const [params] = useSearchParams();
+  const [filter, setFilter] = useState(() => ({ ...EMPTY_FILTER, category: params.get('category') || '' }));
+  const categoryParam = params.get('category') || '';
+  useEffect(() => { setFilter(current => ({ ...current, category: categoryParam })); setPage(1); }, [categoryParam]);
+  const [search, setSearch] = useState(params.get('q') || '');
+  useEffect(()=>setSearch(params.get('q')||''),[params.get('q')]);
   const [page, setPage] = useState(1);
   const [result, setResult] = useState({ items: [], total: 0, totalPages: 0 });
   const [options, setOptions] = useState({ regions: [], categories: [] });
@@ -69,7 +73,7 @@ export default function CatalogPage() {
 
   return (
     <section>
-      {(!user || user.role === 'BUYER') && <Hero loggedIn={Boolean(user)} />}
+      <div className="catalog-banner"><span>AGROMARKET / КАТАЛОГ</span><h2>Даланың жаңа өнімдері</h2><p>Өзіңізге қажетті өнімді таңдаңыз.</p></div>
 
       <div className="page-head" id="catalog">
         <h1>Фермер өнімдері</h1>
@@ -83,22 +87,22 @@ export default function CatalogPage() {
         {options.categories.map((c) => (
           <button key={c.id} className={`chip ${filter.category === c.name ? 'active' : ''}`}
                   onClick={() => update({ category: filter.category === c.name ? '' : c.name })}>
-            {CATEGORY_LOOK[c.name]?.[0]} {c.name}
+            {c.name}
           </button>
         ))}
       </div>
 
       <div className="toolbar">
-        <input className="search" placeholder="🔍 Өнім іздеу: қызанақ, бал..." value={search}
+        <input className="search" aria-label="Өнім іздеу" placeholder="🔍 Өнім іздеу: қызанақ, бал..." value={search}
                onChange={(e) => setSearch(e.target.value)} />
-        <select value={filter.region} onChange={change('region')}>
+        <select aria-label="Өңір" value={filter.region} onChange={change('region')}>
           <option value="">Барлық өңірлер</option>
           {options.regions.map((r) => <option key={r.id}>{r.name}</option>)}
         </select>
-        <input type="number" min="0" placeholder="Баға, бастап" value={filter.minPrice} onChange={change('minPrice')} />
-        <input type="number" min="0" placeholder="Баға, дейін" value={filter.maxPrice} onChange={change('maxPrice')} />
+        <input type="number" min="0" aria-label="Ең төмен баға" placeholder="Баға, бастап" value={filter.minPrice} onChange={change('minPrice')} />
+        <input type="number" min="0" aria-label="Ең жоғары баға" placeholder="Баға, дейін" value={filter.maxPrice} onChange={change('maxPrice')} />
         <label className="checkbox">
-          <input type="checkbox" checked={filter.organic} onChange={change('organic')} /> 🌿 Органик
+          <input type="checkbox" checked={filter.organic} onChange={change('organic')} /> Органик
         </label>
         <button className="link-button" onClick={() => { setSearch(''); setFilter(EMPTY_FILTER); setPage(1); }}>
           Тазалау
@@ -129,26 +133,8 @@ export default function CatalogPage() {
   );
 }
 
-function Hero({ loggedIn }) {
-  return (
-    <div className="hero">
-      <div className="hero-copy">
-        <span className="hero-kicker">AGROMARKET / ҚАЗАҚСТАН</span>
-        <h1>Даладан —<br /> дастарқанға.</h1>
-        <p>Қазақстан фермерлерінің жаңа өнімдері делдалсыз. Кафелер мен дүкендерге — көтерме бағамен.</p>
-        <div className="hero-actions"><a className="hero-cta" href="#catalog">Өнімдерді көру →</a>{!loggedIn && <Link className="hero-secondary" to="/register">Тіркелу</Link>}</div>
-      </div>
-      <ol className="steps">
-        <li><b>1</b> Каталогтан өнімді таңдап, себетке салыңыз</li>
-        <li><b>2</b> 50 кг-нан бастап көтерме жеңілдік өзі қосылады</li>
-        <li><b>3</b> Төлеңіз — фермер дайындап, курьер жеткізеді</li>
-      </ol>
-    </div>
-  );
-}
-
 function ProductCard({ product: p, canBuy, onAdd }) {
-  const [quantity, setQuantity] = useState(10);
+  const [quantity, setQuantity] = useState(1);
   const discount = (p.wholesaleDiscountPercent > 0) || seasonalActive(p);
 
   return (
@@ -165,7 +151,7 @@ function ProductCard({ product: p, canBuy, onAdd }) {
         </div>
         <Stars value={p.farmerRating} />
         <div className="tags">
-          {p.organic && <Badge tone="ok">🌿 Органик</Badge>}
+          {p.organic && <Badge tone="ok">Органик</Badge>}
           {p.wholesaleDiscountPercent > 0 && <Badge tone="warn">−{p.wholesaleDiscountPercent}% 50 кг-нан</Badge>}
           {seasonalActive(p) && <Badge tone="warn">Маусымдық −{p.seasonalDiscountPercent}%</Badge>}
         </div>
@@ -173,9 +159,9 @@ function ProductCard({ product: p, canBuy, onAdd }) {
 
         {canBuy && (
           <div className="buy">
-            <input type="number" min="1" max={p.stockKg} value={quantity}
+            <input type="number" aria-label="Өнім салмағы, кг" min="1" max={p.stockKg} value={quantity}
                    onChange={(e) => setQuantity(Number(e.target.value))} />
-            <span>кг</span>
+            <span>кг</span><small>{money(quantity * p.pricePerKg)}</small>
             <button onClick={() => onAdd(p, quantity)} disabled={!(quantity > 0 && quantity <= p.stockKg)}>Себетке</button>
           </div>
         )}

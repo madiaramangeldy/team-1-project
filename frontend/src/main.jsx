@@ -5,6 +5,9 @@ import App from './App.jsx';
 import { AuthProvider } from './auth.jsx';
 import { CartProvider } from './cart.jsx';
 import './styles.css';
+import './cinematic.css';
+import './studio.css';
+import './nova.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

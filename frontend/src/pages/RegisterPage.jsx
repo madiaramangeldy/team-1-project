@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { homeFor, useAuth } from '../auth.jsx';
 
 /** US-01: тіркелу. Фермерге өңір мен шаруашылық атауы қосымша сұралады. */
 export default function RegisterPage() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const { login } = useAuth();
-  const [form, setForm] = useState({ name: '', email: '', password: '', phone: '', role: 'BUYER', regionId: '', farmName: '' });
+  const [form, setForm] = useState({ name: '', email: '', password: '', phone: '', role: params.get('role') === 'FARMER' ? 'FARMER' : 'BUYER', regionId: '', farmName: '' });
   const [regions, setRegions] = useState([]);
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);

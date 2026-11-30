@@ -40,7 +40,7 @@ export default function OrdersPage() {
       <h1>Тапсырыстарым</h1>
       <Message {...message} />
       {orders.length === 0 && (
-        <EmptyState icon="📦" title="Әзірге тапсырыс жоқ"><Link to="/">Каталогтан</Link> өнім таңдаңыз.</EmptyState>
+        <EmptyState icon="📦" title="Әзірге тапсырыс жоқ"><Link to="/products">Каталогтан</Link> өнім таңдаңыз.</EmptyState>
       )}
 
       {orders.map((o) => {

@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router-dom';
 import { RequireRole } from './auth.jsx';
 import Layout from './components/Layout.jsx';
+import HomePage from './pages/HomePage.jsx';
 import CartPage from './pages/CartPage.jsx';
 import CatalogPage from './pages/CatalogPage.jsx';
 import CourierPage from './pages/CourierPage.jsx';
@@ -24,7 +25,8 @@ export default function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route path="/" element={<CatalogPage />} />
+        <Route path="/" element={<HomePage />} />
+        <Route path="/products" element={<CatalogPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/products/:id" element={<ProductPage />} />
