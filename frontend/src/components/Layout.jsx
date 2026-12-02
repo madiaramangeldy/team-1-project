@@ -7,11 +7,11 @@ import { ROLES } from '../format.js';
 
 /** Әр рөлге өз мәзірі */
 const MENU = {
-  GUEST: [['/', 'Каталог']],
-  BUYER: [['/', 'Каталог'], ['/orders', 'Тапсырыстарым']],
-  FARMER: [['/', 'Каталог'], ['/farmer', 'Фермер кабинеті']],
-  MODERATOR: [['/', 'Каталог'], ['/moderation', 'Модерация']],
-  COURIER: [['/', 'Каталог'], ['/courier', 'Жеткізулер']],
+  GUEST: [['/', 'Басты бет'], ['/products', 'Каталог']],
+  BUYER: [['/', 'Басты бет'], ['/products', 'Каталог'], ['/orders', 'Тапсырыстарым']],
+  FARMER: [['/', 'Басты бет'], ['/products', 'Каталог'], ['/farmer', 'Фермер кабинеті']],
+  MODERATOR: [['/', 'Басты бет'], ['/products', 'Каталог'], ['/moderation', 'Модерация']],
+  COURIER: [['/', 'Басты бет'], ['/products', 'Каталог'], ['/courier', 'Жеткізулер']],
 };
 
 /** Барлық беттерге ортақ: мәзір, себет пен хабарламалар белгісі, пайдаланушы. */
@@ -20,6 +20,7 @@ export default function Layout() {
   const { count } = useCart();
   const navigate = useNavigate();
   const location = useLocation();
+  const [query,setQuery]=useState('');
   const [unread, setUnread] = useState(0);
   const [backendUp, setBackendUp] = useState(null);
 
@@ -32,10 +33,12 @@ export default function Layout() {
 
   // Бет ауысқан сайын оқылмаған хабарламалар санын жаңартамыз
   useEffect(() => {
-    if (!user) return;
+    if (!user) { setUnread(0); return; }
+    let active = true;
     api.notifications()
-      .then((list) => setUnread(list.filter((n) => !n.read).length))
+      .then((list) => { if (active) setUnread(list.filter((n) => !n.read).length); })
       .catch(() => {});
+    return () => { active = false; };
   }, [user, location.pathname]);
 
   function exit() {
@@ -45,10 +48,10 @@ export default function Layout() {
 
   return (
     <>
-      <header className="header">
-        <NavLink to="/" className="logo">🌾 Agro<span>Market</span></NavLink>
-        <nav className="nav">
-          {MENU[user?.role || 'GUEST'].map(([to, label]) => (
+      <div className="nova-top">Қазақстан фермерлерінен тікелей · Жеткізу шарттары себетте есептеледі</div><header className="header">
+        <NavLink to="/" className="logo"><img src="/logo.svg" alt="" width="42" height="42" /><span className="brand-word">AGRO<b>MARKET</b></span></NavLink>
+        <form className="nova-search" onSubmit={e=>{e.preventDefault();navigate(`/products?q=${encodeURIComponent(query)}`)}}><input aria-label="Өнім іздеу" placeholder="Картоп, бал, ет…" value={query} onChange={e=>setQuery(e.target.value)}/><button type="submit">Іздеу</button></form><nav className="nav" aria-label="Негізгі мәзір">
+          {(MENU[user?.role] || MENU.GUEST).map(([to, label]) => (
             <NavLink key={to} to={to} end={to === '/'}>{label}</NavLink>
           ))}
         </nav>
@@ -59,11 +62,11 @@ export default function Layout() {
           <div className="user">
             {user.role === 'BUYER' && (
               <NavLink to="/cart" className="icon-link" title="Себет">
-                🧺{count > 0 && <span className="icon-count">{count}</span>}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M3 4h2l3 12h11l2-8H6"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>{count > 0 && <span className="icon-count">{count}</span>}
               </NavLink>
             )}
             <NavLink to="/notifications" className="icon-link" title="Хабарламалар">
-              🔔{unread > 0 && <span className="icon-count">{unread}</span>}
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M5 17h14l-2-3V9a5 5 0 0 0-10 0v5zM10 20h4"/></svg>{unread > 0 && <span className="icon-count">{unread}</span>}
             </NavLink>
             <NavLink to="/profile" className="user-chip" title="Профиль">
               {user.name}
@@ -79,7 +82,7 @@ export default function Layout() {
         )}
       </header>
 
-      <main className="container">
+      <main className="container" id="main-content">
         <Outlet />
       </main>
 

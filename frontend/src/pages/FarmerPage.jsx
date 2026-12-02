@@ -18,7 +18,8 @@ export default function FarmerPage() {
   const status = VERIFICATION[user.verificationStatus] || VERIFICATION.PENDING;
 
   return (
-    <section>
+    <section className="farmer-studio">
+      <div className="dashboard-eyebrow">AGROMARKET / БАСҚАРУ ПАНЕЛІ</div>
       <div className="page-head">
         <h1>Фермер кабинеті</h1>
         <Badge tone={status.tone}>{status.text}</Badge>

@@ -70,5 +70,5 @@ export function RequireRole({ roles, children }) {
 
 /** Кіргеннен кейін рөлге сай бастапқы бет */
 export function homeFor(role) {
-  return { FARMER: '/farmer', MODERATOR: '/moderation', COURIER: '/courier' }[role] || '/';
+  return { FARMER: '/farmer', MODERATOR: '/moderation', COURIER: '/courier' }[role] || '/products';
 }

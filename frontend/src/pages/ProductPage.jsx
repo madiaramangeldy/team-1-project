@@ -49,7 +49,7 @@ export default function ProductPage() {
 
   return (
     <section>
-      <Link to="/" className="back">← Каталогқа</Link>
+      <Link to="/products" className="back">← Каталогқа</Link>
       <Message {...message} />
 
       <div className="product-page">

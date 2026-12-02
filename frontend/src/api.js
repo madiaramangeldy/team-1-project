@@ -50,7 +50,7 @@ async function send(path, { method = 'GET', body, raw = false } = {}) {
 
   if (!response.ok) {
     const data = await response.json().catch(() => null);
-    throw new ApiError(data || { code: 'HTTP_' + response.status, message: 'Қате орын алды', status: response.status });
+    throw new ApiError({ code: data?.code || 'HTTP_' + response.status, message: data?.message || 'Қате орын алды', status: response.status, fieldErrors: data?.fieldErrors || {} });
   }
   if (raw) return response;
   if (response.status === 204) return null;

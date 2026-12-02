@@ -72,7 +72,7 @@ export default function CartPage() {
       <section>
         <h1>Себет</h1>
         <EmptyState icon="🧺" title="Себет әзірге бос">
-          <Link to="/">Каталогтан</Link> өнім таңдап, «Себетке» батырмасын басыңыз.
+          <Link to="/products">Каталогтан</Link> өнім таңдап, «Себетке» батырмасын басыңыз.
         </EmptyState>
       </section>
     );
